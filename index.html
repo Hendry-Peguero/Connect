@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Connect X — Multijugador</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       LOBBY / PANEL DE CONEXIÓN
+  ═══════════════════════════════════════════ -->
+  <div id="lobby" class="screen active">
+    <div class="lobby-card">
+      <header class="lobby-header">
+        <div class="logo-mark">
+          <span class="disc disc--red"></span>
+          <span class="disc disc--yellow"></span>
+        </div>
+        <h1>Connect <span class="x-accent">X</span></h1>
+        <p class="tagline">4 en línea · Multijugador P2P</p>
+      </header>
+
+      <!-- Panel: Crear sala (Host) -->
+      <section class="panel" id="panel-host">
+        <div class="panel-label">
+          <span class="badge badge--red">Tú</span>
+          <span>Crea una sala y comparte tu ID</span>
+        </div>
+        <div class="id-display-wrap">
+          <div id="my-peer-id" class="id-display">Generando ID…</div>
+          <button id="copy-btn" class="btn btn--ghost" title="Copiar ID" disabled>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            Copiar
+          </button>
+        </div>
+        <div id="host-status" class="status-msg">
+          <span class="spinner"></span> Esperando conexión de un amigo…
+        </div>
+      </section>
+
+      <div class="divider"><span>ó</span></div>
+
+      <!-- Panel: Unirse (Cliente) -->
+      <section class="panel" id="panel-join">
+        <div class="panel-label">
+          <span class="badge badge--yellow">Amigo</span>
+          <span>Únete pegando el ID de tu amigo</span>
+        </div>
+        <div class="join-row">
+          <input
+            id="remote-id-input"
+            type="text"
+            class="input"
+            placeholder="Pega el ID aquí…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="connect-btn" class="btn btn--primary">Conectar</button>
+        </div>
+        <div id="join-status" class="status-msg hidden"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════
+       PANTALLA DE JUEGO
+  ═══════════════════════════════════════════ -->
+  <div id="game-screen" class="screen">
+
+    <!-- HUD Superior -->
+    <header class="game-hud">
+      <div class="player-card" id="hud-p1">
+        <div class="player-disc disc--red"></div>
+        <div class="player-info">
+          <span class="player-name">Jugador 1</span>
+          <span class="player-role">Host</span>
+        </div>
+        <div class="player-score" id="score-p1">0</div>
+      </div>
+
+      <div class="turn-indicator" id="turn-indicator">
+        <div class="turn-disc" id="turn-disc"></div>
+        <span id="turn-text">Turno de…</span>
+      </div>
+
+      <div class="player-card" id="hud-p2">
+        <div class="player-score" id="score-p2">0</div>
+        <div class="player-info" style="text-align:right">
+          <span class="player-name">Jugador 2</span>
+          <span class="player-role">Cliente</span>
+        </div>
+        <div class="player-disc disc--yellow"></div>
+      </div>
+    </header>
+
+    <!-- Tablero -->
+    <main class="board-wrap">
+      <!-- Indicadores de columna (hover arrows) -->
+      <div class="col-indicators" id="col-indicators">
+        <!-- generados por JS -->
+      </div>
+      <!-- Grid del tablero -->
+      <div class="board" id="board">
+        <!-- generado por JS -->
+      </div>
+    </main>
+
+    <!-- Modal de resultado -->
+    <div id="result-overlay" class="result-overlay hidden">
+      <div class="result-card">
+        <div class="result-icon" id="result-icon"></div>
+        <h2 id="result-title">¡Ganador!</h2>
+        <p id="result-msg">Jugador X ha ganado la partida</p>
+        <button id="restart-btn" class="btn btn--primary btn--lg">Jugar de nuevo</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
