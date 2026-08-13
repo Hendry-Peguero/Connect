@@ -41,6 +41,7 @@ let peer         = null;
 let conn         = null;
 let isHost       = false;
 let selectedGame = 'connect';
+let helloTimer   = null;   // invitado: reenvía __hello hasta recibir __start
 
 /* ══════════════════════════════════════════════════════
    PANTALLAS
@@ -70,8 +71,19 @@ function handleData(raw) {
     return;
   }
 
-  // Mensajes de control de la capa genérica
-  if (msg.type === '__start')  { startGame(msg.game); return; }
+  // Mensajes de control de la capa genérica (handshake resiliente)
+  if (msg.type === '__hello') {
+    // HOST: el invitado está listo → confirma el juego y arranca
+    CX.net.send({ type: '__start', game: selectedGame });
+    if (!CX.activeGame) startGame(selectedGame);
+    return;
+  }
+  if (msg.type === '__start') {
+    // INVITADO: el host confirmó el juego
+    if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
+    if (!CX.activeGame) startGame(msg.game);
+    return;
+  }
   if (msg.type === '__return') { returnToLobby(true); return; }
 
   // El resto se enruta al juego activo
@@ -139,9 +151,8 @@ function initPeer() {
       attachConn(incoming);
       hostStatusEl.innerHTML =
         '<span style="color:#3fb950">✓</span> ¡Conectado! Iniciando partida…';
-      // El host decide el juego y avisa al invitado
-      CX.net.send({ type: '__start', game: selectedGame });
-      setTimeout(() => startGame(selectedGame), 300);
+      // No arranca aquí: espera el __hello del invitado y responde con
+      // __start (evita la carrera si el invitado aún no escucha datos).
     });
   });
 }
@@ -168,8 +179,15 @@ function connectToHost(hostId) {
   c.on('open', () => {
     clearTimeout(timeout);
     attachConn(c);
-    setJoinStatus('¡Conectado! Esperando al host…', 'success');
-    // El invitado espera el mensaje __start del host
+    setJoinStatus('¡Conectado! Iniciando partida…', 'success');
+    // Handshake: pide el juego al host hasta recibir __start.
+    // Reintentar cubre el caso en que el host aún no escuchaba datos.
+    CX.net.send({ type: '__hello' });
+    if (helloTimer) clearInterval(helloTimer);
+    helloTimer = setInterval(() => {
+      if (CX.activeGame) { clearInterval(helloTimer); helloTimer = null; return; }
+      CX.net.send({ type: '__hello' });
+    }, 500);
   });
 
   c.on('error', () => {
@@ -194,6 +212,8 @@ function startGame(gameId) {
 
 function returnToLobby(remote) {
   if (!remote) CX.net.send({ type: '__return' });
+
+  if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
 
   if (CX.activeGame) { try { CX.activeGame.stop(); } catch (e) {} }
   CX.activeGame = null;
