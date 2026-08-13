@@ -32,8 +32,9 @@
   --radius-lg:    20px;
   --radius-xl:    28px;
 
-  --cell-size:    clamp(48px, 9.5vw, 80px);
-  --cell-gap:     clamp(6px, 1.2vw, 10px);
+  --cell-gap:     clamp(5px, 1.2vw, 10px);
+  /* La celda nunca deja que las 7 columnas se salgan del ancho de pantalla */
+  --cell-size:    min(80px, calc((100vw - 32px - 8 * var(--cell-gap)) / 7));
   --disc-size:    calc(var(--cell-size) * 0.78);
 
   --ease-bounce:  cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -295,9 +296,10 @@ h1 {
 
 
 /* ═══════════════════════════════════════════════════════
-   GAME SCREEN
+   GAME SCREEN  (Connect X y Quoridor comparten layout)
    ═══════════════════════════════════════════════════════ */
-#game-screen {
+#connect-screen,
+#quoridor-screen {
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -315,8 +317,11 @@ h1 {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  max-width: calc(var(--cell-size) * 7 + var(--cell-gap) * 8 + 24px);
+  max-width: min(100%, calc(var(--cell-size) * 7 + var(--cell-gap) * 8 + 24px));
   gap: 12px;
+}
+#quoridor-screen .game-hud {
+  max-width: min(100%, calc(var(--q-cell) * 9 + var(--q-groove) * 8 + 28px));
 }
 
 .player-card {
@@ -593,10 +598,6 @@ h1 {
   .player-score { font-size: 1.1rem; }
 }
 
-@media (max-width: 380px) {
-  :root { --cell-size: 42px; --cell-gap: 5px; }
-}
-
 /* ─── Copy feedback ───────────────────────────────────── */
 .btn--copied {
   color: #3fb950 !important;
@@ -686,8 +687,9 @@ h1 {
    QUORIDOR
    ═══════════════════════════════════════════════════════ */
 :root {
-  --q-cell:    clamp(30px, 6.4vw, 54px);
-  --q-groove:  clamp(9px, 1.9vw, 15px);
+  --q-groove:  clamp(7px, 1.7vw, 15px);
+  /* 9 celdas + 8 surcos + padding nunca exceden el ancho de pantalla */
+  --q-cell:    min(54px, calc((100vw - 60px - 8 * var(--q-groove)) / 9));
   --q-wall:      #d3a24e;
   --q-wall-glow: rgba(211,162,78,0.55);
 }
@@ -795,8 +797,4 @@ h1 {
 @keyframes qPulse {
   0%, 100% { transform: scale(0.8); opacity: 0.6; }
   50%      { transform: scale(1.1); opacity: 1; }
-}
-
-@media (max-width: 380px) {
-  :root { --q-cell: 26px; --q-groove: 8px; }
 }
