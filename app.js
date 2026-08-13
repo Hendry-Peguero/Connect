@@ -105,6 +105,14 @@ function initPeer() {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
+        /* Servidores TURN (relevo) para redes con NAT restrictivo/firewall,
+           donde una conexión P2P directa no es posible. Sin esto, conectar
+           con alguien en otra red suele quedarse colgado.
+           OpenRelay (metered.ca) es gratuito y de mejor esfuerzo — para
+           partidas confiables conviene usar credenciales TURN propias. */
+        { urls: 'turn:openrelay.metered.ca:80',                 username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443',                username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443?transport=tcp',  username: 'openrelayproject', credential: 'openrelayproject' },
       ],
     },
   });
@@ -148,13 +156,24 @@ function connectToHost(hostId) {
   const c = peer.connect(hostId.trim(), { reliable: true });
   isHost = false;
 
+  // Si la conexión no abre en 20 s, informar en vez de colgarse
+  const timeout = setTimeout(() => {
+    if (!c.open) {
+      try { c.close(); } catch (e) {}
+      setJoinStatus('No se pudo establecer la conexión (red o firewall). Intenta de nuevo o desde otra red.', 'error');
+      connectBtn.disabled = false;
+    }
+  }, 20000);
+
   c.on('open', () => {
+    clearTimeout(timeout);
     attachConn(c);
     setJoinStatus('¡Conectado! Esperando al host…', 'success');
     // El invitado espera el mensaje __start del host
   });
 
   c.on('error', () => {
+    clearTimeout(timeout);
     setJoinStatus('No se pudo conectar. ¿Es el ID correcto?', 'error');
     connectBtn.disabled = false;
   });
