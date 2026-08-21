@@ -299,7 +299,8 @@ h1 {
    GAME SCREEN  (Connect X y Quoridor comparten layout)
    ═══════════════════════════════════════════════════════ */
 #connect-screen,
-#quoridor-screen {
+#quoridor-screen,
+#damas-screen {
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -322,6 +323,9 @@ h1 {
 }
 #quoridor-screen .game-hud {
   max-width: min(100%, calc(var(--q-cell) * 9 + var(--q-groove) * 8 + 28px));
+}
+#damas-screen .game-hud {
+  max-width: min(100%, calc(var(--d-cell) * 8 + 28px));
 }
 
 .player-card {
@@ -656,6 +660,16 @@ h1 {
   background: radial-gradient(circle at 35% 35%, #fc8080, var(--p1) 60%, var(--p1-dark));
   transform: translateY(6px);
 }
+.go-icon--damas { gap: 5px; }
+.go-checker { width: 14px; height: 14px; border-radius: 50%; }
+.go-checker--red {
+  background: radial-gradient(circle at 35% 35%, #fc8080, var(--p1) 60%, var(--p1-dark));
+  box-shadow: 0 0 6px var(--p1-glow);
+}
+.go-checker--yellow {
+  background: radial-gradient(circle at 35% 35%, #fcd579, var(--p2) 60%, var(--p2-dark));
+  box-shadow: 0 0 6px var(--p2-glow);
+}
 .go-name { font-size: 0.92rem; font-weight: 600; }
 .go-desc { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.03em; }
 
@@ -797,4 +811,116 @@ h1 {
 @keyframes qPulse {
   0%, 100% { transform: scale(0.8); opacity: 0.6; }
   50%      { transform: scale(1.1); opacity: 1; }
+}
+
+/* ═══════════════════════════════════════════════════════
+   DAMAS
+   ═══════════════════════════════════════════════════════ */
+:root {
+  /* 8 casillas + padding nunca exceden el ancho de pantalla */
+  --d-cell:  min(58px, calc((100vw - 44px) / 8));
+  --d-light: #2a3a5f;
+  --d-dark:  #101c3f;
+}
+
+.d-board {
+  display: grid;
+  grid-template-columns: repeat(8, var(--d-cell));
+  grid-template-rows:    repeat(8, var(--d-cell));
+  padding: 10px;
+  background: linear-gradient(160deg, var(--board-bg), var(--board-deep));
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.07),
+    0 8px 32px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.1);
+  user-select: none;
+}
+.d-board.disabled { pointer-events: none; }
+
+.d-cell {
+  width: var(--d-cell);
+  height: var(--d-cell);
+  position: relative;
+}
+.d-cell.light { background: var(--d-light); }
+.d-cell.dark  { background: var(--d-dark); }
+
+/* Fichas */
+.d-cell.p1::after,
+.d-cell.p2::after {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  animation: dPop 0.22s var(--ease-bounce);
+}
+.d-cell.p1::after {
+  background: radial-gradient(circle at 35% 32%, #fc8080, var(--p1) 55%, var(--p1-dark));
+  box-shadow:
+    0 2px 6px rgba(0,0,0,0.5),
+    0 0 12px var(--p1-glow),
+    inset 0 -3px 6px rgba(0,0,0,0.35),
+    inset 0 2px 4px rgba(255,255,255,0.35);
+}
+.d-cell.p2::after {
+  background: radial-gradient(circle at 35% 32%, #fcd579, var(--p2) 55%, var(--p2-dark));
+  box-shadow:
+    0 2px 6px rgba(0,0,0,0.5),
+    0 0 12px var(--p2-glow),
+    inset 0 -3px 6px rgba(0,0,0,0.35),
+    inset 0 2px 4px rgba(255,255,255,0.35);
+}
+
+/* Corona (dama) */
+.d-cell.king::before {
+  content: '♛';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--d-cell) * 0.42);
+  line-height: 1;
+  color: rgba(255,255,255,0.92);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+  z-index: 3;
+  pointer-events: none;
+  animation: dPop 0.22s var(--ease-bounce);
+}
+
+/* Ficha seleccionable / seleccionada */
+.d-cell.selectable { cursor: pointer; }
+.d-cell.sel::after {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 16px rgba(88,166,255,0.7),
+    inset 0 -3px 6px rgba(0,0,0,0.35);
+}
+
+/* Destinos legales */
+.d-cell.legal { cursor: pointer; }
+.d-cell.legal::before {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: rgba(88,166,255,0.55);
+  box-shadow: 0 0 10px rgba(88,166,255,0.5);
+  animation: qPulse 1.2s ease-in-out infinite;
+}
+.d-cell.legal:hover { background: rgba(88,166,255,0.28); }
+
+.d-hint {
+  margin-top: 14px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+  max-width: 440px;
+  line-height: 1.5;
+}
+
+@keyframes dPop {
+  from { transform: scale(0.4); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
 }

@@ -1,7 +1,7 @@
 {
   "name": "game-hub",
   "version": "1.0.0",
-  "description": "Game Hub multijugador (Connect X · Quoridor) con servidor WebSocket",
+  "description": "Game Hub multijugador (Connect X · Quoridor · Damas) con servidor WebSocket",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -12,6 +12,8 @@
     "websocket",
     "connect-four",
     "quoridor",
+    "checkers",
+    "draughts",
     "board-game"
   ],
   "author": "Hendry Peguero",

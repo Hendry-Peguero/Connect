@@ -2,12 +2,13 @@
 
 **Game Hub** es un centro de juegos de mesa **multijugador en tiempo real** para dos personas, jugable directamente desde el navegador. No requiere instalación ni registro: el anfitrión crea una sala, comparte un código de 5 letras y su amigo se une para jugar.
 
-Incluye dos juegos:
+Incluye tres juegos:
 
 | Juego | Tablero | Objetivo |
 |-------|---------|----------|
 | **Connect X** | 7 × 6 | Alinear 4 fichas en línea (horizontal, vertical o diagonal). |
 | **Quoridor** | 9 × 9 | Llevar tu peón al lado opuesto colocando muros para bloquear al rival (10 muros por jugador). |
+| **Damas** | 8 × 8 | Capturar todas las fichas rivales (o dejarlo sin movimientos). Captura obligatoria, multi-salto y coronación. |
 
 Está escrito en **JavaScript vanilla** (sin frameworks) en el cliente y **Node.js + WebSocket** (`ws`) en el servidor.
 
@@ -15,7 +16,7 @@ Está escrito en **JavaScript vanilla** (sin frameworks) en el cliente y **Node.
 
 ## ✨ Características
 
-- 🕹️ Dos juegos completos: Connect X y Quoridor.
+- 🕹️ Tres juegos completos: Connect X, Quoridor y Damas.
 - 🔗 Emparejamiento por **código de sala** (sin cuentas ni bases de datos).
 - ⚡ Comunicación en tiempo real por **WebSocket**.
 - 📱 Diseño **responsive** para escritorio y móvil.
@@ -54,7 +55,8 @@ Connect/
 │   ├── styles.css       # Estilos (responsive)
 │   ├── app.js           # Capa genérica: red WebSocket, lobby y enrutado
 │   ├── game-connect.js  # Lógica y render de Connect X
-│   └── game-quoridor.js # Lógica y render de Quoridor
+│   ├── game-quoridor.js # Lógica y render de Quoridor
+│   └── game-damas.js    # Lógica y render de Damas
 ├── server.js            # Servidor HTTP estático + relay WebSocket
 ├── package.json
 └── LICENSE
@@ -68,7 +70,7 @@ Cada juego se registra en la capa genérica mediante `CX.registerGame({...})` y 
 
 ```js
 {
-  id:       'connect' | 'quoridor',
+  id:       'connect' | 'quoridor' | 'damas',
   screenId: 'connect-screen',      // <div class="screen"> a mostrar
   start({ isHost, localPlayer }),  // inicia y renderiza
   onData(msg),                     // recibe la acción del rival
