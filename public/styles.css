@@ -300,7 +300,8 @@ h1 {
    ═══════════════════════════════════════════════════════ */
 #connect-screen,
 #quoridor-screen,
-#damas-screen {
+#damas-screen,
+#naval-screen {
   flex-direction: column;
   align-items: center;
   justify-content: center;
@@ -326,6 +327,9 @@ h1 {
 }
 #damas-screen .game-hud {
   max-width: min(100%, calc(var(--d-cell) * 8 + 28px));
+}
+#naval-screen .game-hud {
+  max-width: min(100%, calc(var(--n-cell) * 10 + 24px));
 }
 
 .player-card {
@@ -670,6 +674,20 @@ h1 {
   background: radial-gradient(circle at 35% 35%, #fcd579, var(--p2) 60%, var(--p2-dark));
   box-shadow: 0 0 6px var(--p2-glow);
 }
+.go-icon--naval { position: relative; }
+.go-ship {
+  position: absolute;
+  width: 22px; height: 8px; border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(180deg, #cdd6e4, #7d8aa3);
+  transform: translateY(-5px);
+}
+.go-target {
+  position: absolute;
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid var(--p1);
+  box-shadow: 0 0 6px var(--p1-glow);
+  transform: translate(8px, 7px);
+}
 .go-name { font-size: 0.92rem; font-weight: 600; }
 .go-desc { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 0.03em; }
 
@@ -924,3 +942,124 @@ h1 {
   from { transform: scale(0.4); opacity: 0; }
   to   { transform: scale(1);   opacity: 1; }
 }
+
+/* ═══════════════════════════════════════════════════════
+   BATALLA NAVAL
+   ═══════════════════════════════════════════════════════ */
+:root {
+  /* 2 tableros de 10 caben en escritorio; en móvil se apilan */
+  --n-cell: min(34px, calc((100vw - 40px) / 10));
+}
+
+/* Controles de colocación */
+.n-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 440px;
+}
+.n-place-info { font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.n-btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.n-btn-row .btn { padding: 9px 14px; font-size: 0.82rem; }
+
+/* Contenedor de tableros */
+.n-boards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  justify-content: center;
+  align-items: flex-start;
+}
+.n-board-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.n-board-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* Tablero */
+.n-board {
+  display: grid;
+  grid-template-columns: repeat(10, var(--n-cell));
+  grid-template-rows:    repeat(10, var(--n-cell));
+  gap: 2px;
+  padding: 6px;
+  background: linear-gradient(160deg, var(--board-bg), var(--board-deep));
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.07),
+    0 8px 24px rgba(0,0,0,0.55),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+  user-select: none;
+}
+
+/* Casillas */
+.n-cell {
+  width: var(--n-cell);
+  height: var(--n-cell);
+  border-radius: 3px;
+  background: rgba(13,27,69,0.7);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.4);
+  position: relative;
+}
+
+/* Barco propio */
+.n-cell.ship {
+  background: linear-gradient(180deg, #9aa7bd, #5f6c85);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), inset 0 -2px 3px rgba(0,0,0,0.3);
+}
+.n-cell.sunk { background: linear-gradient(180deg, #7a2e2e, #4a1414); }
+
+/* Impacto */
+.n-cell.hit::after {
+  content: '';
+  position: absolute; inset: 22%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ff8a5b, #ef4444 60%, #7f1d1d);
+  box-shadow: 0 0 8px rgba(239,68,68,0.7);
+}
+/* Agua (fallo) */
+.n-cell.miss::after {
+  content: '';
+  position: absolute; inset: 38%;
+  border-radius: 50%;
+  background: rgba(200,220,255,0.5);
+  box-shadow: 0 0 5px rgba(200,220,255,0.35);
+}
+
+/* Puntería (tablero enemigo, tu turno) */
+.n-cell.aim { cursor: crosshair; }
+.n-board:not(.disabled) .n-cell.aim:hover {
+  background: rgba(88,166,255,0.3);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.n-board.disabled { cursor: default; }
+
+/* Vista previa de colocación */
+.n-cell.preview-ok  { background: rgba(63,185,80,0.55); }
+.n-cell.preview-bad { background: rgba(248,81,73,0.6); }
+#naval-screen.phase-placement #n-own-board .n-cell { cursor: pointer; }
+
+/* Pista */
+.n-hint {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  text-align: center;
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+/* Visibilidad por fase */
+#naval-screen.phase-placement #n-enemy-wrap { display: none; }
+#naval-screen.phase-firing #n-place-controls,
+#naval-screen.phase-over   #n-place-controls { display: none; }
