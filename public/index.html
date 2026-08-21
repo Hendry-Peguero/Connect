@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Connect X · Quoridor — Multijugador</title>
+  <title>Connect X · Quoridor · Damas — Multijugador</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
@@ -21,7 +21,7 @@
           <span class="disc disc--yellow"></span>
         </div>
         <h1>Game <span class="x-accent">Hub</span></h1>
-        <p class="tagline">Multijugador en tiempo real · Por código de sala</p>
+        <p class="tagline">Multijugador P2P · Sin servidor</p>
       </header>
 
       <!-- Selector de juego (lo elige el host) -->
@@ -41,6 +41,14 @@
             </span>
             <span class="go-name">Quoridor</span>
             <span class="go-desc">Muros · 9×9</span>
+          </button>
+          <button class="game-opt" data-game="damas" type="button">
+            <span class="go-icon go-icon--damas">
+              <span class="go-checker go-checker--red"></span>
+              <span class="go-checker go-checker--yellow"></span>
+            </span>
+            <span class="go-name">Damas</span>
+            <span class="go-desc">Captura · 8×8</span>
           </button>
         </div>
       </section>
@@ -187,9 +195,56 @@
     </div>
   </div>
 
+  <!-- ═══════════════════════════════════════════
+       DAMAS — PANTALLA DE JUEGO
+  ═══════════════════════════════════════════ -->
+  <div id="damas-screen" class="screen">
+    <button class="exit-btn" data-exit type="button">← Salir</button>
+
+    <header class="game-hud">
+      <div class="player-card" id="d-hud-p1">
+        <div class="player-disc disc--red"></div>
+        <div class="player-info">
+          <span class="player-name">Jugador 1</span>
+          <span class="player-role">Fichas</span>
+        </div>
+        <div class="player-score" id="d-count-p1">12</div>
+      </div>
+
+      <div class="turn-indicator" id="d-turn-indicator">
+        <div class="turn-disc" id="d-turn-disc"></div>
+        <span id="d-turn-text">Turno de…</span>
+      </div>
+
+      <div class="player-card" id="d-hud-p2">
+        <div class="player-score" id="d-count-p2">12</div>
+        <div class="player-info" style="text-align:right">
+          <span class="player-name">Jugador 2</span>
+          <span class="player-role">Fichas</span>
+        </div>
+        <div class="player-disc disc--yellow"></div>
+      </div>
+    </header>
+
+    <main class="board-wrap">
+      <div id="d-board" class="d-board"><!-- generado por JS --></div>
+      <p class="d-hint">Clic en una ficha y luego en una casilla resaltada · las capturas son obligatorias · corona en la última fila</p>
+    </main>
+
+    <div id="d-result-overlay" class="result-overlay hidden">
+      <div class="result-card">
+        <div class="result-icon" id="d-result-icon"></div>
+        <h2 id="d-result-title">¡Ganador!</h2>
+        <p id="d-result-msg">Jugador X se quedó con el tablero</p>
+        <button id="d-restart-btn" class="btn btn--primary btn--lg">Jugar de nuevo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Capa de red + lobby (genérica), luego cada juego -->
   <script src="app.js"></script>
   <script src="game-connect.js"></script>
   <script src="game-quoridor.js"></script>
+  <script src="game-damas.js"></script>
 </body>
 </html>
