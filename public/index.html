@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Connect X · Quoridor · Damas — Multijugador</title>
+  <title>Connect X · Quoridor · Damas · Batalla Naval — Multijugador</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
@@ -49,6 +49,14 @@
             </span>
             <span class="go-name">Damas</span>
             <span class="go-desc">Captura · 8×8</span>
+          </button>
+          <button class="game-opt" data-game="naval" type="button">
+            <span class="go-icon go-icon--naval">
+              <span class="go-ship"></span>
+              <span class="go-target"></span>
+            </span>
+            <span class="go-name">Batalla Naval</span>
+            <span class="go-desc">Flotas · 10×10</span>
           </button>
         </div>
       </section>
@@ -241,10 +249,79 @@
     </div>
   </div>
 
+  <!-- ═══════════════════════════════════════════
+       BATALLA NAVAL — PANTALLA DE JUEGO
+  ═══════════════════════════════════════════ -->
+  <div id="naval-screen" class="screen phase-placement">
+    <button class="exit-btn" data-exit type="button">← Salir</button>
+
+    <header class="game-hud">
+      <div class="player-card" id="n-hud-p1">
+        <div class="player-disc disc--red"></div>
+        <div class="player-info">
+          <span class="player-name">Jugador 1</span>
+          <span class="player-role">Barcos</span>
+        </div>
+        <div class="player-score" id="n-ships-p1">5</div>
+      </div>
+
+      <div class="turn-indicator" id="n-turn-indicator">
+        <div class="turn-disc" id="n-turn-disc"></div>
+        <span id="n-turn-text">Coloca tu flota</span>
+      </div>
+
+      <div class="player-card" id="n-hud-p2">
+        <div class="player-score" id="n-ships-p2">5</div>
+        <div class="player-info" style="text-align:right">
+          <span class="player-name">Jugador 2</span>
+          <span class="player-role">Barcos</span>
+        </div>
+        <div class="player-disc disc--yellow"></div>
+      </div>
+    </header>
+
+    <main class="board-wrap">
+      <!-- Controles de colocación (solo en la fase de colocación) -->
+      <div id="n-place-controls" class="n-controls">
+        <span id="n-place-info" class="n-place-info">Coloca: Portaaviones (5) · horizontal</span>
+        <div class="n-btn-row">
+          <button id="n-rotate-btn" class="btn btn--ghost" type="button">↻ Rotar</button>
+          <button id="n-random-btn" class="btn btn--ghost" type="button">🎲 Aleatorio</button>
+          <button id="n-clear-btn" class="btn btn--ghost" type="button">✕ Borrar</button>
+          <button id="n-ready-btn" class="btn btn--primary" type="button" disabled>Listo</button>
+        </div>
+      </div>
+
+      <!-- Tableros -->
+      <div id="n-boards" class="n-boards">
+        <div class="n-board-wrap">
+          <span class="n-board-label">Tu flota</span>
+          <div id="n-own-board" class="n-board"><!-- generado por JS --></div>
+        </div>
+        <div class="n-board-wrap" id="n-enemy-wrap">
+          <span class="n-board-label">Disparos</span>
+          <div id="n-enemy-board" class="n-board"><!-- generado por JS --></div>
+        </div>
+      </div>
+
+      <p id="n-hint" class="n-hint">Coloca tus 5 barcos: usa <strong>Rotar</strong> para la orientación o <strong>Aleatorio</strong>, y pulsa <strong>Listo</strong>.</p>
+    </main>
+
+    <div id="n-result-overlay" class="result-overlay hidden">
+      <div class="result-card">
+        <div class="result-icon" id="n-result-icon"></div>
+        <h2 id="n-result-title">¡Ganador!</h2>
+        <p id="n-result-msg">Hundiste toda la flota enemiga</p>
+        <button id="n-restart-btn" class="btn btn--primary btn--lg">Jugar de nuevo</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Capa de red + lobby (genérica), luego cada juego -->
   <script src="app.js"></script>
   <script src="game-connect.js"></script>
   <script src="game-quoridor.js"></script>
   <script src="game-damas.js"></script>
+  <script src="game-naval.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 {
   "name": "game-hub",
   "version": "1.0.0",
-  "description": "Game Hub multijugador (Connect X · Quoridor · Damas) con servidor WebSocket",
+  "description": "Game Hub multijugador (Connect X · Quoridor · Damas · Batalla Naval) con servidor WebSocket",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
@@ -14,6 +14,7 @@
     "quoridor",
     "checkers",
     "draughts",
+    "battleship",
     "board-game"
   ],
   "author": "Hendry Peguero",
