@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════
-   GAME HUB — CAPA GENÉRICA (red P2P + lobby + enrutado)
-   Vanilla JS · PeerJS (WebRTC)
+   GAME HUB — CAPA GENÉRICA (red por WebSocket + lobby + enrutado)
+   Vanilla JS · WebSocket contra el servidor propio (Railway)
    ═══════════════════════════════════════════════════════
 
    Contrato de un juego (se registra con CX.registerGame):
@@ -12,8 +12,20 @@
        stop()                            // limpieza al volver al lobby
      }
 
-   El juego envía acciones con CX.net.send({...}).
-   Los mensajes de control internos usan el prefijo "__".
+   El juego envía acciones con CX.net.send({...}); el servidor las
+   reenvía al otro jugador de la sala, que las recibe en onData().
+
+   Protocolo cliente ⇄ servidor (envoltura WebSocket):
+     → { t:'create', game }      crea sala y pide un código
+     → { t:'setgame', game }     el host cambia el juego elegido
+     → { t:'join', code }        el invitado entra a una sala
+     → { t:'msg', data }         reenvía una acción de juego al rival
+     → { t:'leave' }             sale de la sala
+     ← { t:'created', code }     código de la sala recién creada
+     ← { t:'start', game, role } ambos jugadores; arranca la partida
+     ← { t:'msg', data }         acción de juego del rival
+     ← { t:'peer-left' }         el rival se fue / se cayó
+     ← { t:'error', reason }     'not-found' | 'full' | 'self'
    ─────────────────────────────────────────────────────── */
 
 'use strict';
@@ -37,11 +49,11 @@ const hostStatusEl = $('host-status');
 const joinStatusEl = $('join-status');
 
 /* ─── Estado de red ──────────────────────────────────── */
-let peer         = null;
-let conn         = null;
+let ws           = null;
 let isHost       = false;
 let selectedGame = 'connect';
-let helloTimer   = null;   // invitado: reenvía __hello hasta recibir __start
+let myCode       = '';
+let reconnectTimer = null;
 
 /* ══════════════════════════════════════════════════════
    PANTALLAS
@@ -57,144 +69,92 @@ function showScreen(id) {
    ══════════════════════════════════════════════════════ */
 CX.net = {
   get isHost() { return isHost; },
-  send(obj) {
-    if (conn && conn.open) conn.send(JSON.stringify(obj));
-  },
+  send(obj) { sendCtrl({ t: 'msg', data: obj }); },
 };
 
-function handleData(raw) {
-  let msg;
+function sendCtrl(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+}
+
+function handleServerMsg(raw) {
+  let m;
   try {
-    msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    m = JSON.parse(raw);
   } catch (e) {
-    console.warn('Datos inválidos:', raw);
+    console.warn('Datos inválidos del servidor:', raw);
     return;
   }
 
-  // Mensajes de control de la capa genérica (handshake resiliente)
-  if (msg.type === '__hello') {
-    // HOST: el invitado está listo → confirma el juego y arranca
-    CX.net.send({ type: '__start', game: selectedGame });
-    if (!CX.activeGame) startGame(selectedGame);
-    return;
+  switch (m.t) {
+    case 'created':   onRoomCreated(m.code);            break;
+    case 'start':     onStart(m);                       break;
+    case 'msg':       if (CX.activeGame) CX.activeGame.onData(m.data); break;
+    case 'peer-left': onPeerLeft();                     break;
+    case 'error':     onJoinError(m.reason);            break;
   }
-  if (msg.type === '__start') {
-    // INVITADO: el host confirmó el juego
-    if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
-    if (!CX.activeGame) startGame(msg.game);
-    return;
-  }
-  if (msg.type === '__return') { returnToLobby(true); return; }
-
-  // El resto se enruta al juego activo
-  if (CX.activeGame) CX.activeGame.onData(msg);
 }
 
 /* ══════════════════════════════════════════════════════
-   CICLO DE VIDA DE LA CONEXIÓN
+   WEBSOCKET
    ══════════════════════════════════════════════════════ */
-function attachConn(c) {
-  conn = c;
-  c.on('data', handleData);
-  c.on('close', onConnLost);
-  c.on('error', err => { console.warn('Conn error:', err); onConnLost(); });
+function initSocket() {
+  clearTimeout(reconnectTimer);
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}`);
+
+  ws.onopen    = () => { if (!CX.activeGame) createRoom(); };
+  ws.onmessage = ev => handleServerMsg(ev.data);
+  ws.onclose   = onSocketClosed;
+  ws.onerror   = () => { /* onclose se encargará de reconectar */ };
 }
 
-function onConnLost() {
+function createRoom() {
+  myCode = '';
+  myPeerIdEl.textContent = 'Generando código…';
+  copyBtn.disabled = true;
+  sendCtrl({ t: 'create', game: selectedGame });
+}
+
+function onSocketClosed() {
   if (CX.activeGame) {
-    alert('Se perdió la conexión con tu oponente. Volviendo al lobby…');
-    returnToLobby(false);
+    alert('Se perdió la conexión con el servidor. Volviendo al lobby…');
+    try { CX.activeGame.stop(); } catch (e) {}
+    CX.activeGame = null;
+    showScreen('lobby');
+    resetLobbyUI();
+  }
+  myPeerIdEl.textContent = 'Reconectando…';
+  copyBtn.disabled = true;
+  reconnectTimer = setTimeout(initSocket, 1500);
+}
+
+/* ── Mensajes del servidor ──────────────────────────── */
+function onRoomCreated(code) {
+  myCode = code;
+  myPeerIdEl.textContent = code;
+  copyBtn.disabled = false;
+}
+
+function onStart(m) {
+  isHost = (m.role === 'host');
+  startGame(m.game);
+}
+
+function onPeerLeft() {
+  if (CX.activeGame) {
+    alert('Tu oponente se desconectó. Volviendo al lobby…');
+    returnToLobby(true);
   }
 }
 
-/* ══════════════════════════════════════════════════════
-   PEERJS
-   ══════════════════════════════════════════════════════ */
-function initPeer() {
-  peer = new Peer(undefined, {
-    debug: 0,
-    config: {
-      iceServers: [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        /* Servidores TURN (relevo) para redes con NAT restrictivo/firewall,
-           donde una conexión P2P directa no es posible. Sin esto, conectar
-           con alguien en otra red suele quedarse colgado.
-           OpenRelay (metered.ca) es gratuito y de mejor esfuerzo — para
-           partidas confiables conviene usar credenciales TURN propias. */
-        { urls: 'turn:openrelay.metered.ca:80',                 username: 'openrelayproject', credential: 'openrelayproject' },
-        { urls: 'turn:openrelay.metered.ca:443',                username: 'openrelayproject', credential: 'openrelayproject' },
-        { urls: 'turn:openrelay.metered.ca:443?transport=tcp',  username: 'openrelayproject', credential: 'openrelayproject' },
-      ],
-    },
-  });
-
-  peer.on('open', id => {
-    myPeerIdEl.textContent = id;
-    copyBtn.disabled = false;
-    isHost = true;          // por defecto host, hasta que se una a otro
-  });
-
-  peer.on('error', err => {
-    console.error('PeerJS error:', err);
-    const msg = err.type === 'peer-unavailable'
-      ? 'No se encontró ese ID. Verifica e intenta de nuevo.'
-      : `Error de conexión: ${err.message || err.type}`;
-    setJoinStatus(msg, 'error');
-    connectBtn.disabled = false;
-  });
-
-  // HOST: recibe conexión entrante
-  peer.on('connection', incoming => {
-    if (conn) { incoming.close(); return; }  // ya hay una partida
-    incoming.on('open', () => {
-      attachConn(incoming);
-      hostStatusEl.innerHTML =
-        '<span style="color:#3fb950">✓</span> ¡Conectado! Iniciando partida…';
-      // No arranca aquí: espera el __hello del invitado y responde con
-      // __start (evita la carrera si el invitado aún no escucha datos).
-    });
-  });
-}
-
-/* CLIENTE: conectar al host */
-function connectToHost(hostId) {
-  if (!peer || !hostId.trim()) return;
-
-  connectBtn.disabled = true;
-  setJoinStatus('Conectando…', '');
-
-  const c = peer.connect(hostId.trim(), { reliable: true });
-  isHost = false;
-
-  // Si la conexión no abre en 20 s, informar en vez de colgarse
-  const timeout = setTimeout(() => {
-    if (!c.open) {
-      try { c.close(); } catch (e) {}
-      setJoinStatus('No se pudo establecer la conexión (red o firewall). Intenta de nuevo o desde otra red.', 'error');
-      connectBtn.disabled = false;
-    }
-  }, 20000);
-
-  c.on('open', () => {
-    clearTimeout(timeout);
-    attachConn(c);
-    setJoinStatus('¡Conectado! Iniciando partida…', 'success');
-    // Handshake: pide el juego al host hasta recibir __start.
-    // Reintentar cubre el caso en que el host aún no escuchaba datos.
-    CX.net.send({ type: '__hello' });
-    if (helloTimer) clearInterval(helloTimer);
-    helloTimer = setInterval(() => {
-      if (CX.activeGame) { clearInterval(helloTimer); helloTimer = null; return; }
-      CX.net.send({ type: '__hello' });
-    }, 500);
-  });
-
-  c.on('error', () => {
-    clearTimeout(timeout);
-    setJoinStatus('No se pudo conectar. ¿Es el ID correcto?', 'error');
-    connectBtn.disabled = false;
-  });
+function onJoinError(reason) {
+  const MAP = {
+    'not-found': 'No existe una sala con ese código. Verifica e intenta de nuevo.',
+    'full':      'Esa sala ya está llena.',
+    'self':      'No puedes unirte a tu propia sala.',
+  };
+  setJoinStatus(MAP[reason] || 'No se pudo unir a la sala.', 'error');
+  connectBtn.disabled = false;
 }
 
 /* ══════════════════════════════════════════════════════
@@ -204,42 +164,40 @@ function startGame(gameId) {
   const g = CX.games[gameId];
   if (!g) { console.error('Juego desconocido:', gameId); return; }
 
-  selectedGame   = gameId;
-  CX.activeGame  = g;
+  selectedGame  = gameId;
+  CX.activeGame = g;
   showScreen(g.screenId);
   g.start({ isHost, localPlayer: isHost ? 1 : 2 });
 }
 
 function returnToLobby(remote) {
-  if (!remote) CX.net.send({ type: '__return' });
-
-  if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
+  if (!remote) sendCtrl({ t: 'leave' });
 
   if (CX.activeGame) { try { CX.activeGame.stop(); } catch (e) {} }
   CX.activeGame = null;
 
-  if (conn) { try { conn.close(); } catch (e) {} conn = null; }
-  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
-
   showScreen('lobby');
+  resetLobbyUI();
 
+  // Nueva sala con un código nuevo (o reconectar si el socket está caído)
+  if (ws && ws.readyState === WebSocket.OPEN) createRoom();
+  else initSocket();
+}
+
+function resetLobbyUI() {
   hostStatusEl.innerHTML =
     '<span class="spinner"></span> Esperando conexión de un amigo…';
   setJoinStatus('', '');
   joinStatusEl.classList.add('hidden');
-  remoteInput.value      = '';
-  connectBtn.disabled    = false;
-  myPeerIdEl.textContent = 'Generando ID…';
-  copyBtn.disabled       = true;
-
-  initPeer();
+  remoteInput.value   = '';
+  connectBtn.disabled = false;
 }
 
 /* ══════════════════════════════════════════════════════
    UI DEL LOBBY
    ══════════════════════════════════════════════════════ */
 
-// Selector de juego
+// Selector de juego (lo decide el host)
 gameSelectEl.addEventListener('click', e => {
   const opt = e.target.closest('.game-opt');
   if (!opt) return;
@@ -247,17 +205,20 @@ gameSelectEl.addEventListener('click', e => {
   gameSelectEl.querySelectorAll('.game-opt').forEach(o =>
     o.classList.toggle('active', o === opt)
   );
+  sendCtrl({ t: 'setgame', game: selectedGame });
 });
 
-// Botón conectar
+// Botón conectar (invitado)
 connectBtn.addEventListener('click', () => {
-  const id = remoteInput.value.trim();
-  if (!id) { setJoinStatus('Por favor ingresa un ID de jugador.', 'error'); return; }
-  if (peer && id === peer.id) {
-    setJoinStatus('No puedes conectarte a ti mismo.', 'error');
+  const code = remoteInput.value.trim().toUpperCase();
+  if (!code) { setJoinStatus('Escribe el código de la sala.', 'error'); return; }
+  if (code === myCode) {
+    setJoinStatus('No puedes unirte a tu propia sala.', 'error');
     return;
   }
-  connectToHost(id);
+  connectBtn.disabled = true;
+  setJoinStatus('Uniéndote…', '');
+  sendCtrl({ t: 'join', code });
 });
 
 remoteInput.addEventListener('keydown', e => {
@@ -266,8 +227,7 @@ remoteInput.addEventListener('keydown', e => {
 
 // Botón copiar
 copyBtn.addEventListener('click', () => {
-  const id = myPeerIdEl.textContent;
-  if (!id || id === 'Generando ID…') return;
+  if (!myCode) return;
 
   const restore = () => {
     copyBtn.classList.remove('btn--copied');
@@ -285,9 +245,9 @@ copyBtn.addEventListener('click', () => {
   };
 
   if (navigator.clipboard) {
-    navigator.clipboard.writeText(id).then(markCopied).catch(() => fallbackCopy(id, markCopied));
+    navigator.clipboard.writeText(myCode).then(markCopied).catch(() => fallbackCopy(myCode, markCopied));
   } else {
-    fallbackCopy(id, markCopied);
+    fallbackCopy(myCode, markCopied);
   }
 });
 
@@ -321,4 +281,4 @@ function setJoinStatus(msg, type) {
 /* ══════════════════════════════════════════════════════
    BOOT
    ══════════════════════════════════════════════════════ */
-document.addEventListener('DOMContentLoaded', initPeer);
+document.addEventListener('DOMContentLoaded', initSocket);

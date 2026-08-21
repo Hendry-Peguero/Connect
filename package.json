@@ -1,0 +1,15 @@
+{
+  "name": "game-hub",
+  "version": "1.0.0",
+  "description": "Game Hub multijugador (Connect X · Quoridor) con servidor WebSocket",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

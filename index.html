@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -50,11 +49,11 @@
       <section class="panel" id="panel-host">
         <div class="panel-label">
           <span class="badge badge--red">Tú</span>
-          <span>Crea una sala y comparte tu ID</span>
+          <span>Crea una sala y comparte tu código</span>
         </div>
         <div class="id-display-wrap">
-          <div id="my-peer-id" class="id-display">Generando ID…</div>
-          <button id="copy-btn" class="btn btn--ghost" title="Copiar ID" disabled>
+          <div id="my-peer-id" class="id-display">Generando código…</div>
+          <button id="copy-btn" class="btn btn--ghost" title="Copiar código" disabled>
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
               stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -73,16 +72,18 @@
       <section class="panel" id="panel-join">
         <div class="panel-label">
           <span class="badge badge--yellow">Amigo</span>
-          <span>Únete pegando el ID de tu amigo</span>
+          <span>Únete con el código de tu amigo</span>
         </div>
         <div class="join-row">
           <input
             id="remote-id-input"
             type="text"
             class="input"
-            placeholder="Pega el ID aquí…"
+            placeholder="Escribe el código…"
             autocomplete="off"
             spellcheck="false"
+            maxlength="5"
+            style="text-transform:uppercase"
           />
           <button id="connect-btn" class="btn btn--primary">Conectar</button>
         </div>
