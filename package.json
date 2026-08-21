@@ -6,6 +6,20 @@
   "scripts": {
     "start": "node server.js"
   },
+  "keywords": [
+    "game",
+    "multiplayer",
+    "websocket",
+    "connect-four",
+    "quoridor",
+    "board-game"
+  ],
+  "author": "Hendry Peguero",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Hendry-Peguero/Connect.git"
+  },
   "engines": {
     "node": ">=18"
   },

@@ -16,7 +16,7 @@ const path = require('path');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
-const ROOT = __dirname;
+const ROOT = path.join(__dirname, 'public');   // solo se sirven los archivos del cliente
 
 /* ─── Servidor de archivos estáticos ─────────────────── */
 const MIME = {
